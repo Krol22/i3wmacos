@@ -2,7 +2,7 @@ module.exports = {
   apps: [{
     name: 'aerospace-server',
     script: 'server.js',
-    cwd: '/Users/krol22/Library/Application Support/Übersicht/widgets/server',
+    cwd: '/Users/krol22/Library/Application Support/Übersicht/server',
     instances: 1,
     autorestart: true,
     watch: false,

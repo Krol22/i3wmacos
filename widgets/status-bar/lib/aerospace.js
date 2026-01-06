@@ -66,3 +66,14 @@ export async function getFocusedSpace() {
     );
     return Utils.parseJson(json);
   }
+
+export async function getVisibleWorkspace(displayId) {
+    const json = await Uebersicht.run(
+      `${AEROSPACE_COMMAND} list-workspaces --monitor ${displayId} --visible --json`,
+    );
+    return Utils.parseJson(json);
+}
+
+export async function focusWorkspace(workspaceId) {
+    await Uebersicht.run(`${AEROSPACE_COMMAND} workspace ${workspaceId}`);
+}

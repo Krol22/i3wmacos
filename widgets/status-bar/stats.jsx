@@ -4,6 +4,7 @@ import Volume from "./lib/Volume.jsx";
 import parse from "./lib/parse.jsx";
 import Date from "./lib/Date.jsx";
 import Aerospace from "./lib/Aerospace.jsx";
+import { AerospaceProvider } from "./lib/context/aerospace.context.jsx";
 import styles from "./lib/styles.jsx";
 
 const style = {
@@ -65,30 +66,33 @@ export const render = ({ output }) => {
     return <div style={style}>Loading...</div>;
   }
 
-  // <div style={pomodoroContainerStyle}>
-  // <Pomodoro />
-  // </div>
-  // <Temperature output={data.temperature} />
+  const MAIN_MONITOR = 2;
+  const SIDE_MONITOR = 1;
+
+  const isLandscape = window.screen.width > window.screen.height;
+  const displayId = isLandscape ? MAIN_MONITOR : SIDE_MONITOR;
 
   return (
-    <div>
-      <div style={{ display: "flex", flexDirection: "row", gap: "42px" }}>
-        <div style={leftPanelStyle}>
-          <Aerospace />
-        </div>
-        <div style={rightPanelStyle}>
-          <Volume output={data.volume} />
-          <Battery output={data.battery} />
-          <Date date={data.date} />
-          <Time time={data.time} utc={data.timeUtc} />
-        </div>
-        <div style={clockStyle}>
-          <span style={{ fontSize: "256px" }}>{data.time}</span>
-          <span style={{ fontSize: "192px" }}>{data.day}</span>
-          <span style={{ fontSize: "96px" }}>{data.date}</span>
+    <AerospaceProvider displayId={displayId}>
+      <div>
+        <div style={{ display: "flex", flexDirection: "row", gap: "42px" }}>
+          <div style={leftPanelStyle}>
+            <Aerospace />
+          </div>
+          <div style={rightPanelStyle}>
+            <Volume output={data.volume} />
+            <Battery output={data.battery} />
+            <Date date={data.date} />
+            <Time time={data.time} utc={data.timeUtc} />
+          </div>
+          <div style={clockStyle}>
+            <span style={{ fontSize: "256px" }}>{data.time}</span>
+            <span style={{ fontSize: "192px" }}>{data.day}</span>
+            <span style={{ fontSize: "96px" }}>{data.date}</span>
+          </div>
         </div>
       </div>
-    </div>
+    </AerospaceProvider>
   );
 };
 

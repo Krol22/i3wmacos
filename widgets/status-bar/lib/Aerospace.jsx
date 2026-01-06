@@ -1,9 +1,7 @@
 import * as Uebersicht from "uebersicht";
-import * as Aerospace from "./aerospace";
+import { useAerospace } from "./context/aerospace.context.jsx";
 
 const { React } = Uebersicht;
-
-const { useState, useEffect } = React;
 
 const container = {
     display: "flex",
@@ -11,60 +9,42 @@ const container = {
     gap: "16px",
 };
 
-const workspace = {}
+const workspace = {
+    cursor: "pointer",
+}
 
-const workspaceActive = {
+const workspaceFocused = {
     ...workspace,
     fontWeight: "bold",
     color: "#ff5f87",
 }
 
-const workspaceStyle = (active) => {
-    if (active) {
-        return workspaceActive;
+const workspaceVisible = {
+    ...workspace,
+    color: "#88c0d0",
+}
+
+const workspaceStyle = (focused, visible) => {
+    if (focused) {
+        return workspaceFocused;
+    }
+    if (visible) {
+        return workspaceVisible;
     }
     return workspace;
 }
 
+const Workspace = React.memo(({ workspace }) => {
+    const { focusWorkspace, isWorkspaceFocused, isWorkspaceVisible } = useAerospace();
+    const focused = isWorkspaceFocused(workspace.workspace);
+    const visible = isWorkspaceVisible(workspace.workspace);
+    return <div style={workspaceStyle(focused, visible)} key={workspace.workspace} onClick={() => focusWorkspace(workspace.workspace)}>{workspace.workspace}</div>;
+});
+
 const Component = React.memo(({ output }) => {
-    const [workspaces, setWorkspaces] = useState([]);
-    const [focusedSpace, setFocusedSpace] = useState([]);
+    const { workspaces } = useAerospace();
 
-    let displayId = parseInt(window.location.pathname.split("/")[1], 10);
-    // This is dumb
-    // But whatever IDK,
-    // Also test how this works only with laptop screen
-    if (displayId === 3) {
-        displayId = 1;
-    }
-
-    useEffect(() => {
-        // Initial load
-        const loadData = () => {
-            Aerospace.getWorkspaces(displayId).then(setWorkspaces);
-            Aerospace.getFocusedSpace().then(setFocusedSpace);
-        };
-        
-        loadData();
-        
-        // Initialize WebSocket connection for refresh notifications
-        Aerospace.initWebSocket(loadData);
-        
-        // Cleanup WebSocket on unmount
-        return () => {
-            Aerospace.closeWebSocket();
-        };
-    }, [displayId]);
-
-    const isFocused = (workspaceId) => {
-        if (focusedSpace.length === 0) {
-            return false;
-        }
-
-        return focusedSpace[0].workspace === workspaceId;
-    }
-
-    return <div style={container}>{workspaces.map((w) => <div style={workspaceStyle(isFocused(w.workspace))} key={w.workspace}>{w.workspace}</div>)}</div>;
+    return <div style={container}>{workspaces.map((w) => <Workspace workspace={w} key={w.workspace} />)}</div>;
 });
 
 export default Component;
