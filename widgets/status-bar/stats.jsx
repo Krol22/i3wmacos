@@ -4,6 +4,7 @@ import Volume from "./lib/Volume.jsx";
 import parse from "./lib/parse.jsx";
 import Date from "./lib/Date.jsx";
 import Aerospace from "./lib/Aerospace.jsx";
+import FocusedWindow from "./lib/FocusedWindow.jsx";
 import { AerospaceProvider } from "./lib/context/aerospace.context.jsx";
 import styles from "./lib/styles.jsx";
 
@@ -25,10 +26,21 @@ const style = {
   color: "#d8dee9",
 };
 
+const leftContainerStyle = {
+  display: "flex",
+  flexDirection: "row",
+  gap: "8px",
+  position: "fixed",
+  left: "16px",
+  top: "12px",
+};
+
 const leftPanelStyle = {
   ...style,
-  left: "12px",
+  position: "relative",
   padding: "6px 12px",
+  margin: 0,
+  top: "auto",
 };
 
 const rightPanelStyle = {
@@ -76,8 +88,11 @@ export const render = ({ output }) => {
     <AerospaceProvider displayId={displayId}>
       <div>
         <div style={{ display: "flex", flexDirection: "row", gap: "42px" }}>
-          <div style={leftPanelStyle}>
-            <Aerospace />
+          <div style={leftContainerStyle}>
+            <div style={leftPanelStyle}>
+              <Aerospace />
+            </div>
+            <FocusedWindow />
           </div>
           <div style={rightPanelStyle}>
             <Volume output={data.volume} />

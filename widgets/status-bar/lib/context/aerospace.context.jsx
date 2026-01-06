@@ -2,7 +2,7 @@ import * as Uebersicht from "uebersicht";
 import * as Aerospace from "../aerospace";
 
 const { React } = Uebersicht;
-const { createContext, useContext, useState, useEffect, useCallback } = React;
+const { createContext, useContext, useState, useEffect, useCallback, useRef } = React;
 
 // Create the Aerospace Context
 const AerospaceContext = createContext();
@@ -21,9 +21,14 @@ export const AerospaceProvider = ({ children, displayId }) => {
   const [workspaces, setWorkspaces] = useState([]);
   const [focusedSpace, setFocusedSpace] = useState([]);
   const [visibleWorkspaces, setVisibleWorkspaces] = useState([]);
+  const [focusedWindow, setFocusedWindow] = useState(null);
+  const [focusedMonitorId, setFocusedMonitorId] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  
+  // Track last focused window per monitor (persists across renders)
+  const lastFocusedPerMonitor = useRef({});
 
   const focusWorkspace = useCallback(async (workspaceId) => {
     try {
@@ -67,16 +72,40 @@ export const AerospaceProvider = ({ children, displayId }) => {
     }
   }, [displayId]);
 
+  // Load focused window and track per monitor
+  const loadFocusedWindow = useCallback(async () => {
+    try {
+      const [windowData, monitorData] = await Promise.all([
+        Aerospace.getFocusedWindow(),
+        Aerospace.getFocusedMonitor()
+      ]);
+      
+      const window = windowData?.[0] || null;
+      const monitorId = monitorData?.[0]?.["monitor-id"] || null;
+      
+      setFocusedWindow(window);
+      setFocusedMonitorId(monitorId);
+      
+      // Track last focused window for the currently focused monitor
+      if (window && monitorId) {
+        lastFocusedPerMonitor.current[monitorId] = window;
+      }
+    } catch (err) {
+      console.error('Error loading focused window:', err);
+    }
+  }, []);
+
   // Load all data
   const loadData = useCallback(async () => {
     setIsLoading(true);
     await Promise.all([
       loadWorkspaces(),
       loadFocusedSpace(),
-      loadVisibleWorkspaces()
+      loadVisibleWorkspaces(),
+      loadFocusedWindow()
     ]);
     setIsLoading(false);
-  }, [loadWorkspaces, loadFocusedSpace, loadVisibleWorkspaces]);
+  }, [loadWorkspaces, loadFocusedSpace, loadVisibleWorkspaces, loadFocusedWindow]);
 
   // Check if a workspace is currently focused
   const isWorkspaceFocused = useCallback((workspaceId) => {
@@ -95,6 +124,16 @@ export const AerospaceProvider = ({ children, displayId }) => {
   const getWorkspaceById = useCallback((workspaceId) => {
     return workspaces.find(w => w.workspace === workspaceId);
   }, [workspaces]);
+
+  // Get window for a specific monitor (focused or last-focused)
+  const getWindowForMonitor = useCallback((monitorId) => {
+    // If this monitor is currently focused, return the focused window
+    if (monitorId === focusedMonitorId) {
+      return focusedWindow;
+    }
+    // Otherwise return the last focused window for this monitor
+    return lastFocusedPerMonitor.current[monitorId] || null;
+  }, [focusedMonitorId, focusedWindow]);
 
   // Refresh all data
   const refresh = useCallback(() => {
@@ -123,12 +162,24 @@ export const AerospaceProvider = ({ children, displayId }) => {
     loadData();
   }, [loadData]);
 
+  // Poll focused window periodically (for window title changes like browser tabs)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      loadFocusedWindow();
+    }, 1000);
+    
+    return () => clearInterval(interval);
+  }, [loadFocusedWindow]);
+
   // Context value
   const contextValue = {
     // State
     workspaces,
     focusedSpace,
     visibleWorkspaces,
+    focusedWindow,
+    focusedMonitorId,
+    displayId,
     isConnected,
     isLoading,
     error,
@@ -138,12 +189,14 @@ export const AerospaceProvider = ({ children, displayId }) => {
     loadWorkspaces,
     loadFocusedSpace,
     loadVisibleWorkspaces,
+    loadFocusedWindow,
     focusWorkspace,
 
     // Utilities
     isWorkspaceFocused,
     isWorkspaceVisible,
     getWorkspaceById,
+    getWindowForMonitor,
   };
 
   return (

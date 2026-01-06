@@ -77,3 +77,17 @@ export async function getVisibleWorkspace(displayId) {
 export async function focusWorkspace(workspaceId) {
     await Uebersicht.run(`${AEROSPACE_COMMAND} workspace ${workspaceId}`);
 }
+
+export async function getFocusedWindow() {
+    const json = await Uebersicht.run(
+      `${AEROSPACE_COMMAND} list-windows --focused --json`,
+    );
+    return Utils.parseJson(json);
+}
+
+export async function getFocusedMonitor() {
+    const json = await Uebersicht.run(
+      `${AEROSPACE_COMMAND} list-monitors --focused --json`,
+    );
+    return Utils.parseJson(json);
+}
