@@ -78,11 +78,21 @@ export const render = ({ output }) => {
     return <div style={style}>Loading...</div>;
   }
 
-  const MAIN_MONITOR = 2;
-  const SIDE_MONITOR = 1;
-
+  // Determine displayId based on monitor count and orientation
+  const monitorCount = data.monitorCount || 1;
   const isLandscape = window.screen.width > window.screen.height;
-  const displayId = isLandscape ? MAIN_MONITOR : SIDE_MONITOR;
+  
+  let displayId;
+  if (monitorCount === 1) {
+    // Single monitor - always use ID 1
+    displayId = 1;
+  } else if (isLandscape) {
+    // Multiple monitors, landscape = main external monitor
+    displayId = 2;
+  } else {
+    // Multiple monitors, portrait = side monitor
+    displayId = 1;
+  }
 
   return (
     <AerospaceProvider displayId={displayId}>

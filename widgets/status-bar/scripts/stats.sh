@@ -140,6 +140,9 @@ VOLUME=$(osascript -e 'get volume settings')
 
 # TEMP=$(curl -s https://wttr.in/Katowice\?format=%t)
 
+# Get monitor count from aerospace
+MONITOR_COUNT=$(/usr/local/bin/aerospace list-monitors --json 2>/dev/null | grep -c "monitor-id" || echo "1")
+
 echo $(cat <<-EOF
 {
     "volume": "$VOLUME",
@@ -165,7 +168,8 @@ echo $(cat <<-EOF
 	    "kbin": "$kbin",
 	    "kbout": "$kbout"
     },
-    "temperature": "$TEMP"
+    "temperature": "$TEMP",
+    "monitorCount": $MONITOR_COUNT
 }
 EOF
 )

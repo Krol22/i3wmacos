@@ -1,0 +1,74 @@
+#!/bin/bash
+# notify - Send notifications (native macOS + Übersicht)
+# Usage: notify [-t title] [-d duration] [--type success|error|info|warning] [--native] "message"
+
+# Defaults
+TITLE=""
+DURATION=5
+TYPE="info"
+MESSAGE=""
+USE_NATIVE=false
+
+# Parse arguments
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        -t|--title)
+            TITLE="$2"
+            shift 2
+            ;;
+        -d|--duration)
+            DURATION="$2"
+            shift 2
+            ;;
+        --type)
+            TYPE="$2"
+            shift 2
+            ;;
+        --native|-n)
+            USE_NATIVE=true
+            shift
+            ;;
+        -h|--help)
+            echo "Usage: notify [-t title] [-d duration] [--type success|error|info|warning] [--native] \"message\""
+            echo ""
+            echo "Options:"
+            echo "  -t, --title     Notification title (optional)"
+            echo "  -d, --duration  Duration in seconds (default: 5)"
+            echo "  --type          Type: success, error, info, warning (default: info)"
+            echo "  -n, --native    Use native macOS notification (always on top)"
+            echo "  -h, --help      Show this help"
+            echo ""
+            echo "Examples:"
+            echo "  notify \"Hello world\""
+            echo "  notify -t \"Build\" --type success \"Build completed!\""
+            echo "  notify --native -t \"Alert\" \"Important message!\""
+            exit 0
+            ;;
+        *)
+            MESSAGE="$1"
+            shift
+            ;;
+    esac
+done
+
+# Check if message is provided
+if [[ -z "$MESSAGE" ]]; then
+    echo "Error: Message is required"
+    echo "Usage: notify [-t title] [-d duration] [--type success|error|info|warning] [--native] \"message\""
+    exit 1
+fi
+
+if [[ "$USE_NATIVE" == true ]]; then
+    # Use native macOS notification (always on top)
+    NOTIF_TITLE="${TITLE:-Notification}"
+    osascript -e "display notification \"$MESSAGE\" with title \"$NOTIF_TITLE\""
+else
+    # Send to Übersicht via server
+    curl -s -X POST http://localhost:8234/notify \
+        -H "Content-Type: application/json" \
+        -d "{\"title\":\"$TITLE\",\"message\":\"$MESSAGE\",\"duration\":$DURATION,\"type\":\"$TYPE\"}" \
+        > /dev/null
+fi
+
+exit 0
+
